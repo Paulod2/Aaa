@@ -1,0 +1,371 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SmartPOS Pro - Sistema Estável</title>
+    <style>
+        :root { --primary: #007aff; --success: #34c759; --warning: #ff9500; --danger: #ff3b30; --purple: #5856d6; --bg: #f2f2f7; --card: #ffffff; }
+        body { font-family: -apple-system, system-ui; margin: 0; background: var(--bg); color: #1c1c1e; }
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; font-weight: bold; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .container { padding: 15px; padding-bottom: 110px; }
+        .view { display: none; animation: fadeIn 0.1s; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Dashboard */
+        .summary-card { background: linear-gradient(135deg, #007aff, #5856d6); color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; text-align: center; }
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .menu-item { background: var(--card); padding: 18px; border-radius: 12px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-weight: 600; cursor: pointer; border: none; }
+        .menu-item:active { background: #f0f0f5; transform: scale(0.97); }
+
+        /* Forms & Buttons */
+        .btn-back { background: #8e8e93; color: white; border: none; padding: 12px; border-radius: 10px; width: 100%; margin-bottom: 15px; font-weight: bold; cursor: pointer; }
+        .form-group { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #ddd; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; -webkit-appearance: none; }
+        
+        /* List Items */
+        .item-row { background: white; padding: 15px; border-radius: 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .row-header { display: flex; justify-content: space-between; align-items: center; }
+        .btn-action { padding: 8px 12px; border-radius: 8px; border: none; font-size: 0.75rem; cursor: pointer; margin-left: 5px; font-weight: bold; }
+        .btn-edit { background: #e5e5ea; color: #333; }
+        .btn-del { background: #ffebeb; color: var(--danger); }
+        .btn-zap { background: #e8f5e9; color: #2e7d32; text-decoration: none; display: inline-block; }
+
+        .badge-low { background: #fff3e0; color: #ef6c00; font-size: 0.65rem; padding: 3px 6px; border-radius: 4px; font-weight: bold; }
+
+        /* PDV Floating Bar */
+        .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 1000; border-top-left-radius: 20px; border-top-right-radius: 20px; }
+        .btn-finish { background: var(--success); color: white; border: none; padding: 14px 28px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<header id="main-header">SmartPOS Pro</header>
+
+<div class="container">
+    
+    <div id="dashboard" class="view active">
+        <div class="summary-card">
+            <small style="opacity: 0.8;">Vendas Registradas</small>
+            <h2 id="total-vendas-home" style="font-size: 2rem; margin: 5px 0;">R$ 0,00</h2>
+            <div style="display: flex; justify-content: space-around; margin-top: 10px; font-size: 0.85rem; background: rgba(0,0,0,0.1); padding: 10px; border-radius: 10px;">
+                <span>🛒 Pedidos: <b id="qtd-vendas-home">0</b></span>
+                <span>📉 Gastos: <b id="total-gastos-home">R$ 0,00</b></span>
+            </div>
+        </div>
+        <div class="grid-menu">
+            <div class="menu-item" onclick="abrirVendaDireta()"><span>💰</span>Vender</div>
+            <div class="menu-item" onclick="showView('estoque-view', 'Gerenciar Estoque')"><span>📦</span>Estoque</div>
+            <div class="menu-item" onclick="showView('vendas-view', 'Minhas Vendas')"><span>📊</span>Vendas</div>
+            <div class="menu-item" onclick="showView('compras-view', 'Saídas e Compras')"><span>🛒</span>Compras</div>
+            <div class="menu-item" onclick="showView('fornecedores-view', 'Fornecedores')"><span>🚚</span>Fornecedores</div>
+            <div class="menu-item" onclick="showView('clientes-view', 'Lista de Clientes')"><span>👤</span>Clientes</div>
+        </div>
+    </div>
+
+    <div id="estoque-view" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Voltar ao Menu</button>
+        <div class="form-group">
+            <input type="hidden" id="e-id">
+            <input type="text" id="e-nome" placeholder="Nome do Item/Produto">
+            <input type="number" id="e-preco" placeholder="Preço de Venda (R$)">
+            <input type="number" id="e-qtd" placeholder="Quantidade em Estoque">
+            <button class="btn-finish" style="width:100%; background:var(--primary)" id="btn-salvar-est" onclick="salvarNoEstoque()">Salvar no Estoque</button>
+        </div>
+        <div id="lista-estoque-geral"></div>
+    </div>
+
+    <div id="clientes-view" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Voltar</button>
+        <div class="form-group">
+            <input type="text" id="c-nome" placeholder="Nome do Cliente">
+            <input type="tel" id="c-fone" placeholder="WhatsApp (ex: 11999999999)">
+            <button class="btn-finish" style="width:100%" onclick="salvarCliente()">Cadastrar Cliente</button>
+        </div>
+        <div id="lista-clientes"></div>
+    </div>
+
+    <div id="compras-view" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Voltar</button>
+        <div class="form-group">
+            <input type="text" id="comp-item" placeholder="O que você comprou?">
+            <input type="number" id="comp-valor" placeholder="Valor Total Pago R$">
+            <select id="comp-fornecedor"><option value="">Selecionar Fornecedor</option></select>
+            <button class="btn-finish" style="width:100%; background:var(--purple)" onclick="registrarCompra()">Lançar Compra</button>
+        </div>
+        <div id="lista-compras"></div>
+    </div>
+
+    <div id="vendas-view" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Voltar</button>
+        <div id="lista-historico-vendas"></div>
+    </div>
+
+    <div id="fornecedores-view" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Voltar</button>
+        <div class="form-group">
+            <input type="text" id="f-nome" placeholder="Nome da Empresa/Fornecedor">
+            <button class="btn-finish" style="width:100%" onclick="salvarFornecedor()">Cadastrar Fornecedor</button>
+        </div>
+        <div id="lista-fornecedores"></div>
+    </div>
+
+    <div id="venda-direta" class="view">
+        <button class="btn-back" onclick="goHome()">⬅ Cancelar</button>
+        <div id="lista-venda-itens"></div>
+    </div>
+
+</div>
+
+<div id="cart-bar" class="cart-bar" style="display: none;">
+    <div><small id="cart-info">0 itens</small><br><strong>R$ <span id="cart-total-value">0,00</span></strong></div>
+    <button class="btn-finish" onclick="finalizarVenda()">Confirmar Venda</button>
+</div>
+
+<script>
+    // Estados do Sistema
+    let bancoDados = []; 
+    let clientes = []; 
+    let fornecedores = []; 
+    let compras = []; 
+    let vendas = []; 
+    let carrinho = {};
+
+    function showView(viewId, title) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+        document.getElementById('main-header').innerText = title;
+        document.getElementById('cart-bar').style.display = (viewId === 'venda-direta') ? 'flex' : 'none';
+        
+        if(viewId === 'compras-view') {
+            const sel = document.getElementById('comp-fornecedor');
+            sel.innerHTML = '<option value="">Selecionar Fornecedor</option>' + 
+                            fornecedores.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('');
+        }
+        renderizarTudo();
+    }
+
+    function goHome() {
+        carrinho = {}; 
+        showView('dashboard', 'SmartPOS Pro');
+        const fat = vendas.reduce((acc, v) => acc + v.total, 0);
+        const gas = compras.reduce((acc, c) => acc + c.valor, 0);
+        document.getElementById('total-vendas-home').innerText = `R$ ${fat.toFixed(2).replace('.', ',')}`;
+        document.getElementById('qtd-vendas-home').innerText = vendas.length;
+        document.getElementById('total-gastos-home').innerText = `R$ ${gas.toFixed(2).replace('.', ',')}`;
+    }
+
+    // --- LOGICA DE ESTOQUE ---
+    function salvarNoEstoque() {
+        const id = document.getElementById('e-id').value;
+        const nome = document.getElementById('e-nome').value;
+        const preco = parseFloat(document.getElementById('e-preco').value) || 0;
+        const qtd = parseInt(document.getElementById('e-qtd').value) || 0;
+
+        if(!nome) return alert("Por favor, insira o nome do item.");
+
+        if(id) { // Atualização
+            const index = bancoDados.findIndex(i => i.id == id);
+            bancoDados[index] = { id: Number(id), nome, preco, qtd };
+        } else { // Novo
+            bancoDados.push({ id: Date.now(), nome, preco, qtd });
+        }
+        
+        limparCamposEstoque();
+        renderizarTudo();
+    }
+
+    function editarEstoque(id) {
+        const item = bancoDados.find(i => i.id == id);
+        document.getElementById('e-id').value = item.id;
+        document.getElementById('e-nome').value = item.nome;
+        document.getElementById('e-preco').value = item.preco;
+        document.getElementById('e-qtd').value = item.qtd;
+        document.getElementById('btn-salvar-est').innerText = "Atualizar Produto";
+        window.scrollTo(0,0);
+    }
+
+    function excluirEstoque(id) {
+        if(confirm("Deseja remover este item definitivamente?")) {
+            bancoDados = bancoDados.filter(i => i.id != id);
+            renderizarTudo();
+        }
+    }
+
+    function limparCamposEstoque() {
+        document.getElementById('e-id').value = '';
+        document.getElementById('e-nome').value = '';
+        document.getElementById('e-preco').value = '';
+        document.getElementById('e-qtd').value = '';
+        document.getElementById('btn-salvar-est').innerText = "Salvar no Estoque";
+    }
+
+    // --- LOGICA DE CLIENTES ---
+    function salvarCliente() {
+        const nome = document.getElementById('c-nome').value;
+        const fone = document.getElementById('c-fone').value;
+        if(nome) {
+            clientes.push({ id: Date.now(), nome, fone });
+            document.getElementById('c-nome').value = '';
+            document.getElementById('c-fone').value = '';
+            renderizarTudo();
+        }
+    }
+
+    function excluirCliente(id) {
+        if(confirm("Excluir cliente da lista?")) {
+            clientes = clientes.filter(c => c.id != id);
+            renderizarTudo();
+        }
+    }
+
+    // --- LOGICA DE COMPRAS ---
+    function registrarCompra() {
+        const item = document.getElementById('comp-item').value;
+        const valor = parseFloat(document.getElementById('comp-valor').value) || 0;
+        const forn = document.getElementById('comp-fornecedor').value;
+        if(item && valor > 0) {
+            compras.push({ id: Date.now(), item, valor, forn, data: new Date().toLocaleDateString('pt-BR') });
+            document.getElementById('comp-item').value = '';
+            document.getElementById('comp-valor').value = '';
+            renderizarTudo();
+        }
+    }
+
+    // --- LOGICA DE VENDAS (PDV) ---
+    function abrirVendaDireta() {
+        showView('venda-direta', 'Ponto de Venda');
+        const lista = document.getElementById('lista-venda-itens');
+        const itensVenda = bancoDados.filter(i => i.preco > 0);
+        
+        if(itensVenda.length === 0) {
+            lista.innerHTML = `<p style="text-align:center; color:#8e8e93; margin-top:20px;">Nenhum produto com preço cadastrado no estoque.</p>`;
+            return;
+        }
+
+        lista.innerHTML = itensVenda.map(p => `
+            <div class="item-row row-header">
+                <div><b>${p.nome}</b><br><small>R$ ${p.preco.toFixed(2)}</small></div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <button class="btn-action btn-edit" onclick="altCarrinho(${p.id},-1)">-</button>
+                    <b id="qtd-p-${p.id}">${carrinho[p.id] || 0}</b>
+                    <button class="btn-action btn-edit" onclick="altCarrinho(${p.id},1)">+</button>
+                </div>
+            </div>`).join('');
+    }
+
+    function altCarrinho(id, delta) {
+        const item = bancoDados.find(i => i.id == id);
+        const atual = carrinho[id] || 0;
+        const novo = atual + delta;
+
+        if(novo >= 0 && novo <= item.qtd) {
+            if(novo === 0) delete carrinho[id];
+            else carrinho[id] = novo;
+            
+            document.getElementById(`qtd-p-${id}`).innerText = novo;
+            atualizarBarraCarrinho();
+        } else if (novo > item.qtd) {
+            alert("Quantidade superior ao estoque disponível!");
+        }
+    }
+
+    function atualizarBarraCarrinho() {
+        let total = 0; let n = 0;
+        for(let id in carrinho) {
+            const p = bancoDados.find(i => i.id == id);
+            total += p.preco * carrinho[id];
+            n += carrinho[id];
+        }
+        document.getElementById('cart-total-value').innerText = total.toFixed(2).replace('.', ',');
+        document.getElementById('cart-info').innerText = `${n} itens selecionados`;
+    }
+
+    function finalizarVenda() {
+        const chaves = Object.keys(carrinho);
+        if(chaves.length === 0) return alert("Carrinho vazio!");
+
+        let totalVenda = 0;
+        let resumoItens = [];
+
+        chaves.forEach(id => {
+            const p = bancoDados.find(i => i.id == id);
+            const qtdVendida = carrinho[id];
+            p.qtd -= qtdVendida; // Baixa no estoque
+            totalVenda += p.preco * qtdVendida;
+            resumoItens.push(`${qtdVendida}x ${p.nome}`);
+        });
+
+        vendas.push({
+            id: Date.now(),
+            total: totalVenda,
+            itens: resumoItens,
+            data: new Date().toLocaleString('pt-BR')
+        });
+
+        alert("Venda Finalizada!");
+        goHome();
+    }
+
+    // --- RENDERIZADORES GERAIS ---
+    function renderizarTudo() {
+        // Estoque
+        const lEst = document.getElementById('lista-estoque-geral');
+        if(lEst) lEst.innerHTML = bancoDados.map(i => `
+            <div class="item-row">
+                <div class="row-header">
+                    <div><b>${i.nome}</b><br><small>Qtd: ${i.qtd} | R$ ${i.preco.toFixed(2)}</small> ${i.qtd < 5 ? '<span class="badge-low">ALERTA</span>' : ''}</div>
+                    <div>
+                        <button class="btn-action btn-edit" onclick="editarEstoque(${i.id})">Edit</button>
+                        <button class="btn-action btn-del" onclick="excluirEstoque(${i.id})">X</button>
+                    </div>
+                </div>
+            </div>`).join('');
+
+        // Vendas
+        const lVend = document.getElementById('lista-historico-vendas');
+        if(lVend) lVend.innerHTML = vendas.slice().reverse().map(v => `
+            <div class="item-row">
+                <div class="row-header"><b>Venda #${v.id.toString().slice(-4)}</b> <b style="color:var(--success)">R$ ${v.total.toFixed(2)}</b></div>
+                <div style="font-size:0.8rem; color:#666; margin:5px 0;">${v.itens.join(' | ')}</div>
+                <small style="color:#aaa">${v.data}</small>
+            </div>`).join('');
+
+        // Clientes
+        const lClie = document.getElementById('lista-clientes');
+        if(lClie) lClie.innerHTML = clientes.map(c => `
+            <div class="item-row row-header">
+                <div><b>${c.nome}</b><br><small>${c.fone}</small></div>
+                <div>
+                    <a href="https://api.whatsapp.com/send?phone=55${c.fone.replace(/\D/g,'')}" target="_blank" class="btn-action btn-zap">ZAP</a>
+                    <button class="btn-action btn-del" onclick="excluirCliente(${c.id})">Excluir</button>
+                </div>
+            </div>`).join('');
+
+        // Compras
+        const lComp = document.getElementById('lista-compras');
+        if(lComp) lComp.innerHTML = compras.slice().reverse().map(c => `
+            <div class="item-row row-header">
+                <div><b>${c.item}</b><br><small>${c.data} | ${c.forn || 'Geral'}</small></div>
+                <b style="color:var(--danger)">- R$ ${c.valor.toFixed(2)}</b>
+            </div>`).join('');
+
+        // Fornecedores
+        const lForn = document.getElementById('lista-fornecedores');
+        if(lForn) lForn.innerHTML = fornecedores.map(f => `<div class="item-row"><b>${f.nome}</b></div>`).join('');
+    }
+
+    function salvarFornecedor() {
+        const nome = document.getElementById('f-nome').value;
+        if(nome) {
+            fornecedores.push({ id: Date.now(), nome });
+            document.getElementById('f-nome').value = '';
+            renderizarTudo();
+        }
+    }
+
+</script>
+</body>
+</html>
